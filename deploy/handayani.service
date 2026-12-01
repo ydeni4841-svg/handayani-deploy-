@@ -1,0 +1,36 @@
+# systemd service — aplikasi PT Handayani Citra Khatulistiwa.
+# Dipasang oleh deploy/setup-server.sh ke /etc/systemd/system/handayani.service.
+# Perintah: systemctl status|restart|stop handayani   ·   log: journalctl -u handayani -f
+
+[Unit]
+Description=PT Handayani Citra Khatulistiwa (web app)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=handayani
+Group=handayani
+# Symlink ke rilis aktif; .env di dalamnya adalah symlink ke /opt/handayani/shared/.env (dibaca dotenv).
+WorkingDirectory=/opt/handayani/current
+ExecStart=/usr/bin/node server/start-production.ts
+# Hanya dengarkan localhost: akses publik wajib lewat Caddy (HTTPS).
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+# Jam lokal = WIB (nomor pengajuan memakai tahun lokal).
+Environment=TZ=Asia/Jakarta
+Restart=always
+RestartSec=5
+# server.ts menutup koneksi real-time & database dengan rapi saat SIGTERM.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+LimitNOFILE=65536
+
+# Pengerasan dasar
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

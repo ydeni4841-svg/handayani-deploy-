@@ -1,0 +1,33 @@
+# Caddy — HTTPS otomatis (Let's Encrypt) + reverse proxy ke aplikasi di 127.0.0.1:3000.
+# deploy/setup-server.sh mengganti DOMAIN_ANDA & EMAIL_ANDA lalu memasangnya ke /etc/caddy/Caddyfile.
+# Syarat: record DNS A (dan www) domain sudah mengarah ke IP VPS SEBELUM Caddy dijalankan.
+# Bila memakai Cloudflare, set record ke "DNS only" (awan abu-abu); kalau "Proxied", IP pegawai yang
+# terbaca adalah IP Cloudflare dan syarat IP kantor/limit login tidak akurat.
+
+{
+	email EMAIL_ANDA
+}
+
+www.DOMAIN_ANDA {
+	redir https://DOMAIN_ANDA{uri} permanent
+}
+
+DOMAIN_ANDA {
+	encode zstd gzip
+
+	# Lapisan luar; batas sebenarnya di aplikasi (100 KB tanpa login, 16 MB dengan login).
+	request_body {
+		max_size 20MB
+	}
+
+	# Caddy mengganti X-Forwarded-For dengan IP klien asli → aplikasi memakai TRUST_PROXY_HOPS=1.
+	# Real-time (SSE, text/event-stream) otomatis di-flush langsung oleh Caddy.
+	reverse_proxy 127.0.0.1:3000
+
+	log {
+		output file /var/log/caddy/handayani-access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
